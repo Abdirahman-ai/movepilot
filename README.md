@@ -198,37 +198,29 @@ PostgreSQL runs inside Docker. A separate PostgreSQL installation is not require
 
 ### 4. Start the Backend
 
-From the repository root, load the environment variables:
+Ensure Docker Desktop is running and PostgreSQL has been started:
 
 ```bash
-set -a
-source .env
-set +a
+docker compose up -d db
 ```
 
-Navigate to the backend directory:
+From the repository root, run the backend startup script:
 
 ```bash
-cd backend
+./start-backend.sh
 ```
 
-Build the application and execute unit tests:
+The startup script automatically:
 
-```bash
-mvn clean install
-```
+- Loads environment variables from `.env`.
+- Clears stale database environment variables.
+- Configures the PostgreSQL connection.
+- Checks whether PostgreSQL is ready.
+- Starts the Spring Boot application.
 
-Start Spring Boot:
+Backend URL: http://localhost:8080
 
-```bash
-mvn spring-boot:run
-```
-
-The backend runs at:
-
-http://localhost:8080
-
-Flyway automatically applies database migrations during application startup.
+Flyway automatically applies database migrations during startup.
 
 ### 5. Start the Frontend
 
