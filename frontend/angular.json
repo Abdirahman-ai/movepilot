@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "projects": {
+    "movepilot": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/main.ts",
+            "index": "src/index.html",
+            "tsConfig": "tsconfig.json",
+            "polyfills": [
+              "zone.js"
+            ],
+            "styles": [
+              "src/styles.css"
+            ],
+            "outputPath": "dist/movepilot"
+          }
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "buildTarget": "movepilot:build"
+          }
+        }
+      }
+    }
+  },
+  "cli": {
+    "analytics": "3fa5cff1-2628-426b-9a3c-f34eb469b215"
+  }
+}
