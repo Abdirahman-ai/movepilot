@@ -37,6 +37,14 @@ if ! docker compose exec -T db pg_isready -U movepilot -d movepilot > /dev/null 
     exit 1
 fi
 
+# Check whether backend port is already in use
+if lsof -nP -iTCP:8080 -sTCP:LISTEN > /dev/null 2>&1; then
+    echo "Error: Port 8080 is already in use."
+    echo "Stop the existing backend before starting a new instance."
+    lsof -nP -iTCP:8080 -sTCP:LISTEN
+    exit 1
+fi
+
 echo "========================================"
 echo "       Starting MovePilot Backend"
 echo "========================================"
