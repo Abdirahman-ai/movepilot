@@ -1,6 +1,8 @@
 
 package com.movepilot.security;
 
+import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -26,16 +28,86 @@ public class SecurityConfig {
             .csrf(csrf -> csrf
                 .ignoringRequestMatchers("/api/bookings")
             )
+
             .authorizeHttpRequests(auth -> auth
+                .dispatcherTypeMatchers(DispatcherType.ERROR)
+                .permitAll()
+
                 .requestMatchers(
-                    HttpMethod.POST,
-                    "/api/bookings"
+                    HttpMethod.POST, "/api/bookings"
                 ).permitAll()
+
+                .requestMatchers(
+                    HttpMethod.GET, "/api/auth/csrf"
+                ).permitAll()
+
+                .requestMatchers(
+                    HttpMethod.POST, "/api/auth/login"
+                ).permitAll()
+
+                .requestMatchers("/api/auth/me")
+                .hasRole("ADMIN")
 
                 .requestMatchers("/api/admin/**")
                 .hasRole("ADMIN")
 
                 .anyRequest().denyAll()
+            )
+
+            .formLogin(form -> form
+                .loginPage("/admin/login")
+                .loginProcessingUrl("/api/auth/login")
+                .usernameParameter("email")
+                .passwordParameter("password")
+
+                .successHandler((request, response, authentication) -> {
+                    response.setStatus(HttpServletResponse.SC_OK);
+                    response.setContentType("application/json");
+                    response.getWriter().write(
+                        "{\"message\":\"Login successful\"}"
+                    );
+                })
+
+                .failureHandler((request, response, exception) -> {
+                    response.setStatus(
+                        HttpServletResponse.SC_UNAUTHORIZED
+                    );
+                    response.setContentType("application/json");
+                    response.getWriter().write(
+                        "{\"message\":\"Invalid credentials\"}"
+                    );
+                })
+            )
+
+            .logout(logout -> logout
+                .logoutUrl("/api/auth/logout")
+                .invalidateHttpSession(true)
+                .clearAuthentication(true)
+                .deleteCookies("JSESSIONID")
+                .logoutSuccessHandler((request, response, authentication) -> {
+                    response.setStatus(
+                        HttpServletResponse.SC_NO_CONTENT
+                    );
+                })
+            )
+
+            .exceptionHandling(exception -> exception
+                .authenticationEntryPoint((request, response, error) -> {
+                    response.setStatus(
+                        HttpServletResponse.SC_UNAUTHORIZED
+                    );
+                })
+                .accessDeniedHandler((request, response, error) -> {
+                    response.setStatus(
+                        HttpServletResponse.SC_FORBIDDEN
+                    );
+                })
+            )
+
+            .requestCache(cache -> cache.disable())
+
+            .sessionManagement(session -> session
+                .sessionFixation(fixation -> fixation.changeSessionId())
             );
 
         return http.build();
@@ -51,13 +123,10 @@ public class SecurityConfig {
             AdminUserDetailsService adminUserDetailsService,
             PasswordEncoder passwordEncoder
     ) {
-
         DaoAuthenticationProvider provider =
-        new DaoAuthenticationProvider(passwordEncoder);
+                new DaoAuthenticationProvider(passwordEncoder);
 
         provider.setUserDetailsService(adminUserDetailsService);
-
-        provider.setPasswordEncoder(passwordEncoder);
 
         return provider;
     }
