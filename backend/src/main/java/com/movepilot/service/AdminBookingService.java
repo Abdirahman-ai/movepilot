@@ -65,4 +65,30 @@ public class AdminBookingService {
 
         return AdminBookingResponse.from(booking);
     }
+
+    @Transactional
+    public AdminBookingResponse updateBookingStatus(
+            UUID id,
+            Booking.Status newStatus
+    ) {
+
+        Booking booking = bookingRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Booking not found"
+                ));
+
+        try {
+            booking.updateStatus(newStatus);
+
+        } catch (IllegalStateException exception) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    exception.getMessage()
+            );
+        }
+
+        return AdminBookingResponse.from(booking);
+    }
 }

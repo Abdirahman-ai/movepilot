@@ -14,6 +14,10 @@ public class Booking {
     @Id
     private UUID id;
 
+    @Version
+    @Column(nullable = false)
+    private Long version;
+
     @Column(length = 200, nullable = false)
     private String pickup;
 
@@ -47,7 +51,42 @@ public class Booking {
         QUOTED,
         CONFIRMED,
         COMPLETED,
-        CANCELLED
+        CANCELLED;
+
+        public boolean canTransitionTo(Status next) {
+
+            if (next == null) {
+                return false;
+            }
+
+            if (this == next) {
+                return true;
+            }
+
+            return switch (this) {
+                case REQUESTED ->
+                        next == QUOTED || next == CANCELLED;
+
+                case QUOTED ->
+                        next == CONFIRMED || next == CANCELLED;
+
+                case CONFIRMED ->
+                        next == COMPLETED || next == CANCELLED;
+
+                case COMPLETED, CANCELLED -> false;
+            };
+        }   
+    }
+    public void updateStatus(Status newStatus) {
+
+        if (!status.canTransitionTo(newStatus)) {
+            throw new IllegalStateException(
+                    "Cannot change booking status from "
+                            + status + " to " + newStatus
+            );
+        }
+
+        this.status = newStatus;
     }
 
     protected Booking() {
@@ -69,6 +108,10 @@ public class Booking {
 
     public UUID getId() {
         return id;
+    }
+
+    public Long getVersion() {
+        return version;
     }
 
     public String getPickup() {

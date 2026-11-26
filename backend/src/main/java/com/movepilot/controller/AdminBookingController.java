@@ -4,6 +4,8 @@ import com.movepilot.dto.AdminBookingResponse;
 import com.movepilot.dto.PageResponse;
 import com.movepilot.service.AdminBookingService;
 import org.springframework.web.bind.annotation.*;
+import com.movepilot.dto.UpdateBookingStatusRequest;
+import jakarta.validation.Valid;
 
 import java.util.UUID;
 
@@ -32,5 +34,17 @@ public class AdminBookingController {
             @PathVariable UUID id
     ) {
         return adminBookingService.getBookingById(id);
+    }
+
+    @PatchMapping("/{id}/status")
+    public AdminBookingResponse updateBookingStatus(
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdateBookingStatusRequest request
+    ) {
+
+        return adminBookingService.updateBookingStatus(
+                id,
+                request.status()
+        );
     }
 }
