@@ -1,6 +1,9 @@
 
 package com.movepilot.service;
 
+import com.movepilot.dto.BookingRequest;
+import java.time.LocalDate;
+
 import com.movepilot.dto.AdminBookingResponse;
 import com.movepilot.dto.PageResponse;
 import com.movepilot.entity.Booking;
@@ -24,6 +27,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -190,4 +194,123 @@ class AdminBookingServiceTest {
         assertTrue(response.content().isEmpty());
         assertEquals(0L, response.totalElements());
     }
+
+        private Booking createStatusTestBooking() {
+                return new Booking(new BookingRequest(
+                        "Dallas, TX",
+                        "Houston, TX",
+                        LocalDate.now().plusDays(30),
+                        "20 ft",
+                        "Test Customer",
+                        "customer@example.com",
+                        "5551234567",
+                        "Status update service test"
+                ));
+        }
+
+
+    // ==========================================
+    // BOOKING STATUS UPDATE TESTS
+    // ==========================================
+
+    @Test
+    void shouldUpdateBookingStatusSuccessfully() {
+
+        Booking booking = createStatusTestBooking();
+        UUID id = booking.getId();
+
+        when(bookingRepository.findById(id))
+                .thenReturn(Optional.of(booking));
+
+        AdminBookingResponse response =
+                adminBookingService.updateBookingStatus(
+                        id,
+                        Booking.Status.QUOTED
+                );
+
+        assertEquals(id, response.id());
+        assertEquals(Booking.Status.QUOTED, response.status());
+        assertEquals(Booking.Status.QUOTED, booking.getStatus());
+
+        verify(bookingRepository).findById(id);
+    }
+
+    @Test
+    void shouldRejectInvalidStatusTransition() {
+
+        Booking booking = createStatusTestBooking();
+        UUID id = booking.getId();
+
+        when(bookingRepository.findById(id))
+                .thenReturn(Optional.of(booking));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> adminBookingService.updateBookingStatus(
+                        id,
+                        Booking.Status.COMPLETED
+                )
+        );
+
+        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+        assertEquals(Booking.Status.REQUESTED, booking.getStatus());
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenUpdatingMissingBooking() {
+
+        UUID id = UUID.randomUUID();
+
+        when(bookingRepository.findById(id))
+                .thenReturn(Optional.empty());
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> adminBookingService.updateBookingStatus(
+                        id,
+                        Booking.Status.QUOTED
+                )
+        );
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+    }
+
+    @Test
+    void shouldAllowUpdatingToSameStatus() {
+
+        Booking booking = createStatusTestBooking();
+        UUID id = booking.getId();
+
+        when(bookingRepository.findById(id))
+                .thenReturn(Optional.of(booking));
+
+        AdminBookingResponse response =
+                adminBookingService.updateBookingStatus(
+                        id,
+                        Booking.Status.REQUESTED
+                );
+
+        assertEquals(Booking.Status.REQUESTED, response.status());
+        assertEquals(Booking.Status.REQUESTED, booking.getStatus());
+    }
+
+    @Test
+    void shouldCancelRequestedBooking() {
+
+        Booking booking = createStatusTestBooking();
+        UUID id = booking.getId();
+
+        when(bookingRepository.findById(id))
+                .thenReturn(Optional.of(booking));
+
+        AdminBookingResponse response =
+                adminBookingService.updateBookingStatus(
+                        id,
+                        Booking.Status.CANCELLED
+                );
+
+        assertEquals(Booking.Status.CANCELLED, response.status());
+        assertEquals(Booking.Status.CANCELLED, booking.getStatus());
+    }
+
 }
