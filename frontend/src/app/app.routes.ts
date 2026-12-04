@@ -1,4 +1,3 @@
-
 import { Routes } from '@angular/router';
 
 import { BookingComponent } from
@@ -10,30 +9,29 @@ import { LoginComponent } from
 import { DashboardComponent } from
   './features/admin/dashboard/dashboard.component';
 
-export const routes: Routes = [
+import { authGuard } from './core/guards/auth.guard';
+import { guestGuard } from './core/guards/guest.guard';
 
+export const routes: Routes = [
   {
     path: '',
-    component: BookingComponent,
-    pathMatch: 'full'
+    component: BookingComponent
   },
-
   {
     path: 'admin/login',
-    component: LoginComponent
+    component: LoginComponent,
+    canActivate: [guestGuard]
   },
-
   {
     path: 'admin/dashboard',
-    component: DashboardComponent
+    component: DashboardComponent,
+    canActivate: [authGuard]
   },
-
   {
     path: 'admin',
     redirectTo: 'admin/login',
     pathMatch: 'full'
   },
-
   {
     path: '**',
     redirectTo: ''
