@@ -1,5 +1,10 @@
 
-import { Injectable, computed, inject, signal } from '@angular/core';
+import {
+  Injectable,
+  computed,
+  inject,
+  signal
+} from '@angular/core';
 
 import {
   HttpClient,
@@ -32,18 +37,16 @@ export class AuthService {
 
   private readonly baseUrl = '/api/auth';
 
-  // Internal authentication state
   private readonly userState =
     signal<AuthenticatedUser | null>(null);
 
-  // Read-only state exposed to components
   readonly currentUser = this.userState.asReadonly();
 
   readonly isAuthenticated = computed(
     () => this.currentUser() !== null
   );
 
-  // Retrieve a fresh CSRF token
+  // Retrieve CSRF token when explicitly needed
   getCsrfToken(): Observable<CsrfResponse> {
 
     return this.http.get<CsrfResponse>(
@@ -56,29 +59,23 @@ export class AuthService {
     credentials: LoginRequest
   ): Observable<AuthenticatedUser> {
 
-    return this.getCsrfToken().pipe(
+    const body = new HttpParams()
+      .set('email', credentials.email.trim())
+      .set('password', credentials.password);
 
-      switchMap(csrf => {
+    const headers = new HttpHeaders()
+      .set(
+        'Content-Type',
+        'application/x-www-form-urlencoded'
+      );
 
-        const body = new HttpParams()
-          .set('email', credentials.email.trim())
-          .set('password', credentials.password);
+    // CSRF token is attached by the interceptor
+    return this.http.post<LoginResponse>(
+      `${this.baseUrl}/login`,
+      body,
+      { headers }
+    ).pipe(
 
-        const headers = new HttpHeaders()
-          .set(
-            'Content-Type',
-            'application/x-www-form-urlencoded'
-          )
-          .set(csrf.headerName, csrf.token);
-
-        return this.http.post<LoginResponse>(
-          `${this.baseUrl}/login`,
-          body,
-          { headers }
-        );
-      }),
-
-      // Verify the authenticated session
       switchMap(() => this.getCurrentUser()),
 
       catchError(error => {
@@ -90,7 +87,7 @@ export class AuthService {
     );
   }
 
-  // Verify the current administrator session
+  // Verify the authenticated session
   getCurrentUser(): Observable<AuthenticatedUser> {
 
     return this.http.get<AuthenticatedUser>(
@@ -103,9 +100,10 @@ export class AuthService {
 
       catchError((error: HttpErrorResponse) => {
 
-        if (error.status === 401 ||
-            error.status === 403) {
-
+        if (
+          error.status === 401 ||
+          error.status === 403
+        ) {
           this.userState.set(null);
         }
 
@@ -114,22 +112,14 @@ export class AuthService {
     );
   }
 
-  // Terminate the administrator session
+  // Terminate the authenticated session
   logout(): Observable<void> {
 
-    return this.getCsrfToken().pipe(
-
-      switchMap(csrf => {
-
-        const headers = new HttpHeaders()
-          .set(csrf.headerName, csrf.token);
-
-        return this.http.post<void>(
-          `${this.baseUrl}/logout`,
-          null,
-          { headers }
-        );
-      }),
+    // CSRF token is attached by the interceptor
+    return this.http.post<void>(
+      `${this.baseUrl}/logout`,
+      null
+    ).pipe(
 
       tap(() => {
         this.userState.set(null);
