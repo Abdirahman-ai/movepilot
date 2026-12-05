@@ -25,3 +25,7 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Frontend test artifacts
+coverage/
+out-tsc/

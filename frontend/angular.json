@@ -11,7 +11,7 @@
           "options": {
             "browser": "src/main.ts",
             "index": "src/index.html",
-            "tsConfig": "tsconfig.json",
+            "tsConfig": "tsconfig.app.json",
             "polyfills": [
               "zone.js"
             ],
@@ -25,6 +25,20 @@
           "builder": "@angular/build:dev-server",
           "options": {
             "buildTarget": "movepilot:build"
+          }
+        },
+        "test": {
+          "builder": "@angular-devkit/build-angular:karma",
+          "options": {
+            "polyfills": [
+              "zone.js",
+              "zone.js/testing"
+            ],
+            "tsConfig": "tsconfig.spec.json",
+            "styles": [
+              "src/styles.css"
+            ],
+            "scripts": []
           }
         }
       }
