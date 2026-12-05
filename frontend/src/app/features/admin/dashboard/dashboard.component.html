@@ -1,0 +1,69 @@
+<div class="dashboard-container">
+
+  <header class="dashboard-header">
+    <div>
+      <h1>MovePilot</h1>
+      <p>Administrator Dashboard</p>
+    </div>
+
+    <div class="account-section">
+
+      @if (currentUser(); as user) {
+        <div class="account-info">
+          <span class="account-email">
+            {{ user.email }}
+          </span>
+
+          <span class="account-role">
+            Administrator
+          </span>
+        </div>
+      }
+
+      <button
+        type="button"
+        class="logout-button"
+        [disabled]="loggingOut()"
+        (click)="logout()">
+
+        {{ loggingOut() ? 'Signing out...' : 'Sign out' }}
+
+      </button>
+    </div>
+  </header>
+
+  <main class="dashboard-content">
+
+    @if (errorMessage()) {
+      <div class="error-message" role="alert">
+        {{ errorMessage() }}
+      </div>
+    }
+
+    <section class="welcome-card">
+      <span class="eyebrow">ADMIN PORTAL</span>
+
+      <h2>Welcome to MovePilot</h2>
+
+      <p>
+        Manage moving requests, customer bookings,
+        quotes, and upcoming trips.
+      </p>
+
+      <span class="status-badge">
+        Authenticated
+      </span>
+    </section>
+
+    <section class="placeholder-card">
+      <h2>Booking Management</h2>
+
+      <p>
+        Your customer booking management tools
+        will appear here.
+      </p>
+    </section>
+
+  </main>
+
+</div>

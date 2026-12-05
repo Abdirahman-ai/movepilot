@@ -1,4 +1,3 @@
-
 import {
   Injectable,
   computed,
@@ -80,7 +79,7 @@ export class AuthService {
 
       catchError(error => {
 
-        this.userState.set(null);
+        this.clearSession();
 
         return throwError(() => error);
       })
@@ -104,7 +103,7 @@ export class AuthService {
           error.status === 401 ||
           error.status === 403
         ) {
-          this.userState.set(null);
+          this.clearSession();
         }
 
         return throwError(() => error);
@@ -115,24 +114,16 @@ export class AuthService {
   // Terminate the authenticated session
   logout(): Observable<void> {
 
-    // CSRF token is attached by the interceptor
     return this.http.post<void>(
       `${this.baseUrl}/logout`,
-      null
+      {}
     ).pipe(
-
-      tap(() => {
-        this.userState.set(null);
-      }),
-
-      catchError((error: HttpErrorResponse) => {
-
-        if (error.status === 401) {
-          this.userState.set(null);
-        }
-
-        return throwError(() => error);
-      })
+      tap(() => this.clearSession())
     );
+  }
+
+  // Clear local authentication state
+  clearSession(): void {
+    this.userState.set(null);
   }
 }
